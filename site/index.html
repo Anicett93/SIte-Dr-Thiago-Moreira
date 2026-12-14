@@ -333,7 +333,41 @@
         .hero-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 
         .hero-media { position: absolute; inset: 0; z-index: 1; }
-        .hero-media canvas { width: 100%; height: 100%; transition: opacity 1s ease; }
+
+        /* Coração: batimento e condução elétrica só em CSS, ciclo --T (~67 bpm). Os traços duplicados
+           (contorno/corpo/brilho dos vasos e glow/núcleo/faísca da condução) são criados no JS (seção 6b) */
+        .heart {
+            --T: .9s;
+            position: absolute; left: var(--media-cx, 62%); top: 51%; height: min(74%, 62vw); aspect-ratio: 820 / 1239;
+            translate: -50% -50%; transition: opacity 1s ease;
+            animation: h-in 1.8s cubic-bezier(.2, .8, .2, 1) .2s both;
+        }
+        .h-beat { position: absolute; inset: 0; transform-origin: 50% 38%; animation: h-beat var(--T) infinite, h-float 8s ease-in-out infinite; animation-composition: add; }
+        .h-beat img { width: 100%; height: 100%; filter: drop-shadow(0 28px 36px rgba(78, 10, 28, .22)); }
+        /* Clarão elétrico recortado pela silhueta do coração (máscara = a própria ilustração) */
+        .h-flash {
+            position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; pointer-events: none;
+            -webkit-mask: url(assets/img/hero/coracao-410.webp) center / 100% 100% no-repeat; mask: url(assets/img/hero/coracao-410.webp) center / 100% 100% no-repeat;
+            animation: h-flash var(--T) infinite; animation-delay: calc(var(--T) * var(--d));
+        }
+        .h-flash-a { --d: .03; background: radial-gradient(ellipse 30% 26% at 18% 45%, rgba(147, 197, 253, .9), rgba(37, 99, 235, .25) 60%, transparent 80%); }
+        .h-flash-v { --d: .38; background: radial-gradient(ellipse 60% 45% at 66% 88%, rgba(219, 234, 254, .85), rgba(96, 165, 250, .45) 45%, transparent 85%); }
+        .h-cond { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+        .h-cond path { fill: none; }
+        .c-base { stroke: #BFDBFE; stroke-opacity: .22; stroke-width: 2.4; stroke-linecap: round; }
+        .c-glow, .c-core { stroke-dasharray: 100 100; stroke-dashoffset: 100; animation: c-zap var(--T) linear infinite; animation-delay: calc(var(--T) * var(--d)); }
+        .c-glow { stroke: #3B82F6; stroke-opacity: .55; stroke-width: 16; }
+        .c-core { stroke: #EFF6FF; stroke-width: 4; }
+        .c-spark { stroke: #fff; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 5 100; stroke-dashoffset: 5; opacity: 0; animation: c-spark var(--T) linear infinite; animation-delay: calc(var(--T) * var(--d)); }
+        .c-node { fill: #EFF6FF; stroke: #3B82F6; stroke-width: 4; opacity: .6; transform-box: fill-box; transform-origin: center; animation: c-node var(--T) infinite; animation-delay: calc(var(--T) * var(--d)); }
+
+        @keyframes h-in { from { opacity: 0; scale: .9; } to { opacity: 1; scale: 1; } }
+        @keyframes h-float { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg) translateY(-6px); } }
+        @keyframes h-beat { 0%, 8% { transform: none; } 16% { transform: scale(.988); } 26%, 36% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 47% { transform: scale(.955, .935); } 72%, 100% { transform: none; } }
+        @keyframes h-flash { 0% { opacity: 0; } 6% { opacity: .7; } 26%, 100% { opacity: 0; } }
+        @keyframes c-zap { 0% { stroke-dashoffset: 100; opacity: 1; } 9% { stroke-dashoffset: 0; opacity: 1; } 30% { opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 0; } 56%, 100% { stroke-dashoffset: 100; opacity: 0; } }
+        @keyframes c-spark { 0% { stroke-dashoffset: 5; opacity: 1; } 9% { stroke-dashoffset: -95; opacity: 1; } 10%, 100% { stroke-dashoffset: -95; opacity: 0; } }
+        @keyframes c-node { 0% { transform: scale(1); opacity: .6; } 4% { transform: scale(1.9); opacity: 1; } 22%, 100% { transform: scale(1); opacity: .6; } }
         .media-frame {
             position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease;
             -webkit-mask-image: radial-gradient(ellipse 40% 58% at var(--media-cx, 60%) 50%, #000 40%, transparent 100%);
@@ -341,7 +375,7 @@
         }
         .media-frame.is-visible { opacity: 1; }
         .media-frame img, .media-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--media-cx, 60%) 50%; }
-        .hero-media.has-media canvas { opacity: 0; }
+        .hero-media.has-media .heart { opacity: 0; }
 
         /* Véu branco atrás do texto (legibilidade sobre a mídia) e saída da sequência */
         .hero-veil-copy {
@@ -351,13 +385,6 @@
         }
         .hero-veil-end { position: absolute; inset: auto 0 0; height: 40%; z-index: 4; pointer-events: none; opacity: 0; background: linear-gradient(to top, #fff 15%, rgba(255, 255, 255, 0)); }
 
-        .hero-tags { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-        .hero-tag {
-            position: absolute; left: 0; top: 0; will-change: transform, opacity; opacity: 0;
-            display: inline-flex; align-items: center; gap: 6px;
-            font: 500 9.5px/1 var(--font-mono); letter-spacing: .16em; color: var(--stone-600);
-        }
-        .hero-tag::before { content: ""; width: 14px; height: 1px; background: currentColor; opacity: .5; }
 
         .hero-layout {
             position: relative; z-index: 5; height: 100%;
@@ -639,7 +666,8 @@
             .hero-copy { align-self: stretch; max-width: none; }
             .copy-bottom { margin-top: auto; max-width: 560px; }
             .hero-name { font-size: clamp(3.4rem, 12.5vw, 8rem); }
-            .hero-veil-copy { background: linear-gradient(to top, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .7) 34%, transparent 58%), radial-gradient(ellipse 70% 30% at 20% 14%, rgba(255, 255, 255, .8), transparent 70%); }
+            .heart { top: 46%; height: min(40%, 56vw); }
+            .hero-veil-copy { background: linear-gradient(to top, rgba(255, 255, 255, .96) 0%, rgba(255, 255, 255, .7) 22%, transparent 40%), radial-gradient(ellipse 70% 30% at 20% 14%, rgba(255, 255, 255, .8), transparent 70%); }
             .giant-word { font-size: 30vw; }
             /* Sobre empilhado: título → retrato → texto */
             .about-layout { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "head" "fig" "body"; }
@@ -664,6 +692,7 @@
             .brand-text small { display: none; }
             .nav-cta .beam-btn-content { padding: 10px 16px; }
             .hero-stage { min-height: 560px; }
+            .heart { top: 47%; height: min(32%, 290px); }
             .hero-layout { padding: calc(var(--nav-h) + 16px) var(--gutter) 76px; }
             .hero-name { font-size: clamp(2.9rem, 16vw, 5rem); }
             .hero-role { margin-top: 14px; font-size: 1.5rem; }
@@ -697,6 +726,7 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
             .scan-beam, .aurora-blob, .ecg .ecg-run { display: none; }
+            .c-glow, .c-core { stroke-dashoffset: 0; }   /* coração parado com o sistema de condução aceso */
         }
     </style>
 </head>
@@ -751,14 +781,40 @@
                     </div>
                 </div>
 
-                <!-- Zona B — mídia. O canvas é a ilustração procedural; vídeo e imagem entram por configuração (seção 5 do JS) -->
+                <!-- Zona B — mídia. Coração anatômico em SVG batendo em loop (só CSS, independe do scroll);
+                     o impulso elétrico percorre nó sinusal → nó AV → feixe de His → ramos → Purkinje a cada ciclo.
+                     Vídeo e imagem entram por configuração (seção 5 do JS) -->
                 <div class="hero-media" id="hero-media">
-                    <canvas id="hero-canvas" role="img" aria-label="Ilustração de um mapa elétrico tridimensional do átrio esquerdo, com as veias pulmonares, formado por pontos."></canvas>
+                    <div class="heart" role="img" aria-label="Ilustração de um coração batendo, com o impulso elétrico percorrendo o sistema de condução a cada batimento.">
+                        <div class="h-beat">
+                            <img src="assets/img/hero/coracao.webp" srcset="assets/img/hero/coracao-410.webp 410w, assets/img/hero/coracao.webp 820w" sizes="(max-width: 767px) 45vw, 40vw" width="820" height="1239" alt="" decoding="async" fetchpriority="high">
+                            <span class="h-flash h-flash-a"></span>
+                            <span class="h-flash h-flash-v"></span>
+                            <!-- Sistema de condução, coordenadas da ilustração (820×1239) -->
+                            <svg class="h-cond" viewBox="0 0 820 1239" preserveAspectRatio="none" aria-hidden="true">
+                                <path class="c-path" d="M150 430C170 560 280 650 400 640" style="--d:.01" />
+                                <path class="c-path" d="M150 430C300 400 470 440 640 470" style="--d:.01" />
+                                <path class="c-path" d="M400 640L500 690" style="--d:0.2" />
+                                <path class="c-path" d="M500 690C485 800 500 960 575 1140" style="--d:0.25" />
+                                <path class="c-path" d="M500 690C560 770 605 920 615 1140" style="--d:0.25" />
+                                <path class="c-path" d="M520 720C600 760 680 800 740 860" style="--d:0.27" />
+                                <path class="c-path" d="M575 1140C520 1120 440 1090 380 1040" style="--d:0.32" />
+                                <path class="c-path" d="M450 1095C420 1040 400 980 402 920" style="--d:0.34" />
+                                <path class="c-path" d="M380 1040C330 1000 280 960 240 900" style="--d:0.36" />
+                                <path class="c-path" d="M310 985C270 990 220 965 185 925" style="--d:0.37" />
+                                <path class="c-path" d="M615 1145C680 1110 730 1050 760 980" style="--d:0.32" />
+                                <path class="c-path" d="M700 1080C688 1020 690 960 702 900" style="--d:0.34" />
+                                <path class="c-path" d="M760 980C780 920 785 860 780 800" style="--d:0.36" />
+                                <path class="c-path" d="M740 860C760 820 768 780 766 740" style="--d:0.34" />
+                                <circle class="c-node" cx="150" cy="430" r="9" style="--d:0" />
+                                <circle class="c-node" cx="400" cy="640" r="8" style="--d:.1" />
+                            </svg>
+                        </div>
+                    </div>
                     <div class="media-frame" id="media-frame" aria-hidden="true"></div>
                 </div>
 
                 <div class="hero-veil-copy" aria-hidden="true"></div>
-                <div class="hero-tags" id="hero-tags" aria-hidden="true"></div>
 
                 <div class="hero-layout">
                     <!-- Zona A — lettering -->
@@ -814,7 +870,7 @@
                         <svg class="ecg rail-ecg" aria-hidden="true" data-w="640" data-beat="160" data-amp=".9" data-intro>
                             <path class="ecg-base" />
                             <path class="ecg-draw" id="rail-ecg-draw" />
-                            <path class="ecg-run" data-seg="90" data-dur="2600" />
+                            <path class="ecg-run" data-seg="90" data-dur="3600" />
                         </svg>
                     </div>
                 </div>
@@ -987,7 +1043,7 @@
                 </address>
                 <p class="foot-meta"><a href="https://www.instagram.com/thiagomoreiraarritmias/" target="_blank" rel="noopener">Instagram</a><br><a href="privacidade.html">Privacidade</a><br>© <span id="foot-year">2026</span></p>
             </div>
-            <p class="foot-note t-helper">As informações deste site têm caráter informativo e não substituem a consulta médica.</p>
+            <p class="foot-note t-helper">As informações deste site têm caráter informativo e não substituem a consulta médica.<br>Ilustração do coração: Patrick J. Lynch e C. Carl Jaffe, cores adaptadas, <a href="https://commons.wikimedia.org/wiki/File:Heart_anterior_exterior_view.png" target="_blank" rel="noopener">CC BY 2.5</a>.</p>
         </div>
     </footer>
 
@@ -1021,7 +1077,7 @@
            5. CONFIGURAÇÃO DA MÍDIA E DOS CTAs  ← edite aqui
            ================================================================= */
 
-        // Vídeo definitivo. Vazio = usa a ilustração procedural (canvas).
+        // Vídeo definitivo. Vazio = usa o coração ilustrado (assets/img/hero).
         // Para scrub suave, exporte com keyframes densos e sem áudio, ex.:
         //   ffmpeg -i bruto.mp4 -an -c:v libx264 -pix_fmt yuv420p -crf 22 -g 8 -movflags +faststart hero.mp4
         const HERO_VIDEO_URL = '';            // ex.: 'assets/media/hero.mp4'
@@ -1063,245 +1119,49 @@
         const $ = (s, r = document) => r.querySelector(s);
         const $$ = (s, r = document) => [...r.querySelectorAll(s)];
         const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-        const lerp = (a, b, t) => a + (b - a) * t;
-        const smooth = t => t * t * (3 - 2 * t);
-        const easeOut = t => 1 - Math.pow(1 - t, 3);
-        const bump = (p, a, b, f = .05) => clamp((p - a) / f) * clamp((b - p) / f);
         const mql = q => matchMedia(q);
         const REDUCE = mql('(prefers-reduced-motion: reduce)');
         const FINE = mql('(hover: hover) and (pointer: fine)');
         const on = (el, ev, fn, opt) => el && el.addEventListener(ev, fn, opt);
 
         const stage = $('#hero-stage');
-        const canvas = $('#hero-canvas');
-        const ctx = canvas.getContext('2d', { alpha: true });
 
         // Estado único da cena: p = progresso do scroll (0–1), intro = montagem inicial (0–1)
         const story = { p: 0, intro: 0 };
         const pointer = { x: .5, y: .5, tx: .5, ty: .5, last: -1e4 };
-        let lastInput = 0;                          // último scroll/cursor: parado, o canvas cai para ~30 fps
+        let lastInput = 0;                          // último scroll/cursor: parado, o laço cai para ~30 fps
 
         /* =================================================================
-           6a. GEOMETRIA — átrio esquerdo estilizado (pontos)
-           x+ = esquerda do paciente · y+ = superior · z+ = anterior
+           6a. CORAÇÃO — o batimento é só CSS; aqui só se completam os traços
+           da condução (base, glow, núcleo e faísca).
+           pathLength=100 deixa o CSS animar cada trecho por porcentagem do trajeto.
            ================================================================= */
-        const GEO = (() => {
-            const A = 1, B = .72, C = .8;
-            const surf = d => { const n = Math.hypot(...d), u = d.map(v => v / n); const s = 1 / Math.sqrt((u[0] / A) ** 2 + (u[1] / B) ** 2 + (u[2] / C) ** 2); return u.map(v => v * s); };
-            const norm = v => { const n = Math.hypot(...v); return v.map(x => x / n); };
-            const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-            const basis = d => { const u = norm(cross(d, Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0])); return [u, cross(d, u)]; };
-            const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-            const veins = [
-                { id: 'VPSE', dir: [.82, .42, -.42] }, { id: 'VPIE', dir: [.86, -.24, -.46] },
-                { id: 'VPSD', dir: [-.82, .42, -.42] }, { id: 'VPID', dir: [-.86, -.24, -.46] },
-            ].map(v => ({ ...v, O: surf(v.dir), axis: norm([v.dir[0] * 1.15, v.dir[1] * .7 + .08, v.dir[2] * 1.25]), r0: .19 }));
-            const laa = { id: 'AAE', O: surf([.62, .42, .66]), axis: norm([.75, .2, .62]), r0: .15 };
-            const origin = surf([-.42, .72, .45]);          // entrada da ativação (teto, próximo ao septo)
-
-            const pts = []; // [x, y, z, kind, act]
-            // Corpo: esfera de Fibonacci deformada em elipsoide. No celular o átrio é pequeno: menos pontos, mesmo desenho
-            const LITE = innerWidth < 768;
-            const N = LITE ? 1400 : 2300, GA = Math.PI * (3 - Math.sqrt(5));
-            for (let i = 0; i < N; i++) {
-                const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), th = i * GA;
-                const u = [Math.cos(th) * r, y, Math.sin(th) * r];
-                if (u[1] < -.62 && u[2] > .28) continue;                     // abertura mitral
-                const w = 1 + .035 * Math.sin(th * 3 + y * 4);
-                const P = [u[0] * A * w, u[1] * B * w, u[2] * C * w];
-                if (veins.some(v => dist(P, v.O) < v.r0 * 1.02) || dist(P, laa.O) < laa.r0 * .95) continue;
-                pts.push([...P, 0, dist(P, origin)]);
-            }
-            // Tubos: veias pulmonares (abertas) e apêndice (fundo fechado)
-            // Amostragem estratificada (sem anéis regulares, para não parecer mola)
-            const tube = (v, kind, len, count, prof, bend) => {
-                const [u, w] = basis(v.axis), base = dist(v.O, origin);
-                for (let i = 0; i < count; i++) {
-                    const t = (i + Math.random()) / count, R = v.r0 * prof(t);
-                    if (R < .01) continue;
-                    const a = Math.random() * Math.PI * 2;
-                    const c = [0, 1, 2].map(k => v.O[k] + v.axis[k] * len * t + bend[k] * t * t);
-                    pts.push([c[0] + (u[0] * Math.cos(a) + w[0] * Math.sin(a)) * R, c[1] + (u[1] * Math.cos(a) + w[1] * Math.sin(a)) * R, c[2] + (u[2] * Math.cos(a) + w[2] * Math.sin(a)) * R, kind, base + t * len * 1.15]);
-                }
-                v.end = [0, 1, 2].map(k => v.O[k] + v.axis[k] * len + bend[k]);
-            };
-            veins.forEach((v, i) => tube(v, i + 1, .64, LITE ? 180 : 300, t => 1 - .3 * t, [0, .05 * (v.dir[1] > 0 ? 1 : -1), -.07]));
-            tube(laa, 5, .4, LITE ? 90 : 150, t => Math.sin(Math.PI * (.18 + t * .82)) * 1.15, [0, -.15, .04]);
-
-            // Linhas de ablação: anéis ao redor de cada óstio, projetados de volta na parede
-            const ring = [];
-            veins.forEach((v, vi) => {
-                const n = norm(v.O), [u, w] = basis(n), RR = v.r0 * 1.5, M = 28;
-                for (let k = 0; k < M; k++) {
-                    const a = k / M * Math.PI * 2 + .6;
-                    const q = [0, 1, 2].map(i => v.O[i] + (u[i] * Math.cos(a) + w[i] * Math.sin(a)) * RR);
-                    const s = 1 / Math.sqrt((q[0] / A) ** 2 + (q[1] / B) ** 2 + (q[2] / C) ** 2) * 1.01;
-                    ring.push([q[0] * s, q[1] * s, q[2] * s, vi]);
-                }
-            });
-
-            const maxAct = Math.max(...pts.map(p => p[4]));
-            const n = pts.length, F = Float32Array;
-            const g = { n, TX: new F(n), TY: new F(n), TZ: new F(n), SX: new F(n), SY: new F(n), SZ: new F(n), ACT: new F(n), DEL: new F(n), KIND: new Int8Array(n), ring, veins, laa, origin, ringPer: 28 };
-            pts.forEach((p, i) => {
-                g.TX[i] = p[0]; g.TY[i] = p[1]; g.TZ[i] = p[2]; g.KIND[i] = p[3]; g.ACT[i] = p[4] / maxAct;
-                const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1), R = 2.4 + Math.random() * 2.2;
-                g.SX[i] = Math.sin(b) * Math.cos(a) * R; g.SY[i] = Math.cos(b) * R * .6; g.SZ[i] = Math.sin(b) * Math.sin(a) * R;
-                g.DEL[i] = Math.random() * .25 + g.ACT[i] * .25;
-            });
-            return g;
+        (() => {
+            const clone = (p, cls, before) => { const c = p.cloneNode(); c.setAttribute('class', cls); c.setAttribute('pathLength', 100); before ? p.before(c) : p.after(c); };
+            $$('.c-path').forEach(p => { clone(p, 'c-base', true); clone(p, 'c-glow', true); clone(p, 'c-spark'); p.setAttribute('class', 'c-core'); p.setAttribute('pathLength', 100); });
         })();
 
-        /* =================================================================
-           6b. RENDER DO CANVAS — câmera, cores e camadas gráficas
-           ================================================================= */
-        // Câmera por capítulo: [p, azimute, elevação, zoom]  (π = vista posterior)
-        const PI = Math.PI;
-        const CAM = [[0, PI - .62, .34, .94], [.25, PI + .22, .22, 1], [.5, PI + .04, .16, 1.06], [.74, PI - .02, .12, 1.12], [1, PI + .82, .3, .96]];
-        const STOPS = [[225, 29, 72], [244, 114, 182], [37, 99, 235]];   // pulse → rosa → conduction (gradiente do DS)
-        const cmap = a => { const s = a < .5 ? 0 : 1, t = a < .5 ? a * 2 : (a - .5) * 2; return [0, 1, 2].map(k => lerp(STOPS[s][k], STOPS[s + 1][k], t)); };
-
-        const view = { w: 0, h: 0, dpr: 1, cx: 0, cy: 0, R: 1, bp: 'desktop' };
+        const view = { w: 0, h: 0, bp: 'desktop' };
         const giantBox = { x: 0, y: 0, w: 0 };
-        const proj = { yaw: 0, pitch: 0, zoom: 1 };
-        let mediaActive = false;   // true quando vídeo/imagem assumem o lugar do canvas
-
-        function camAt(p) {
-            let i = 0; while (i < CAM.length - 2 && p > CAM[i + 1][0]) i++;
-            const a = CAM[i], b = CAM[i + 1], t = smooth(clamp((p - a[0]) / (b[0] - a[0])));
-            return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)];
-        }
+        let mediaActive = false;   // true quando vídeo/imagem assumem o lugar do coração
 
         function layout() {
             const r = stage.getBoundingClientRect();
             view.w = r.width; view.h = r.height;
-            view.dpr = Math.min(devicePixelRatio || 1, 2);
-            canvas.width = Math.round(view.w * view.dpr);
-            canvas.height = Math.round(view.h * view.dpr);
             view.bp = view.w >= 1024 ? 'desktop' : view.w >= 768 ? 'tablet' : 'mobile';
-            const L = {
-                desktop: [.565, .5, Math.min(view.w * .17, view.h * .29)],
-                tablet: [.58, .45, Math.min(view.w * .22, view.h * .19)],
-                mobile: [.5, .445, Math.min(view.w * .21, view.h * .14)],
-            }[view.bp];
-            view.cx = view.w * L[0]; view.cy = view.h * L[1]; view.R = L[2];
-            stage.style.setProperty('--media-cx', `${L[0] * 100}%`);
+            stage.style.setProperty('--media-cx', `${{ desktop: 64, tablet: 50, mobile: 50 }[view.bp]}%`);
             // Posição do letreiro no palco, medida só aqui (sem xPercent): o laço de quadro não lê layout
             const g = $('#giant-word'), gr = g.getBoundingClientRect(), xp = window.gsap ? gsap.getProperty(g, 'xPercent') : 0;
             giantBox.x = gr.left - r.left - xp * gr.width / 100; giantBox.y = gr.top - r.top; giantBox.w = gr.width;
         }
 
-        // Projeção perspectiva → [x, y, profundidade 0–1] em px CSS
-        const out = [0, 0, 0];
-        function project(x, y, z, shiftX) {
-            const cy = Math.cos(proj.yaw), sy = Math.sin(proj.yaw), cp = Math.cos(proj.pitch), sp = Math.sin(proj.pitch);
-            const X = x * cy + z * sy; let Z = -x * sy + z * cy;
-            const Y = y * cp - Z * sp; Z = y * sp + Z * cp;
-            const s = 3.4 / (3.4 - Z) * view.R * proj.zoom;
-            out[0] = view.cx + shiftX + X * s; out[1] = view.cy - Y * s; out[2] = clamp((Z + 1.3) / 2.6);
-            return out;
-        }
-
-        const anchors = { tags: [] };
-
-        function draw(now) {
-            const t = now / 1000, p = story.p, g = GEO, d = view.dpr;
-            const [yaw, pitch, zoom] = camAt(p);
-            const pxOff = REDUCE.matches ? 0 : (pointer.x - .5), pyOff = REDUCE.matches ? 0 : (pointer.y - .5);
-            proj.yaw = yaw + pxOff * .35 + (REDUCE.matches ? 0 : Math.sin(t * .25) * .05);
-            proj.pitch = pitch + pyOff * .16;
-            proj.zoom = zoom;
-            const shiftX = view.bp === 'desktop' ? lerp(0, view.w * .02, smooth(clamp((p - .75) / .25))) : 0;
-
-            // Fases da narrativa
-            const paint = clamp((p - .25) / .2);                  // 02 — mapa pinta por tempo de ativação
-            const qAbl = clamp((p - .5) / .22);                   // 03 — anéis de ablação
-            const fade = smooth(clamp((p - .76) / .16));          // 04 — cores voltam ao tom de tinta
-            const iso = [0, 1, 2, 3].map(k => clamp(qAbl * 4 - k));
-            const beatW = ((t % 1.15) / 1.15) * 1.5 - .15;        // frente de onda rítmica (tempo real)
-            const beatGain = p < .25 ? .55 : p < .75 ? .25 : .55 + .45 * fade;
-
-            if (!mediaActive) {
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.setTransform(d, 0, 0, d, 0, 0);
-                const glow = [];
-                for (let i = 0; i < g.n; i++) {
-                    const a = easeOut(clamp((story.intro - g.DEL[i]) / .5));
-                    const x = lerp(g.SX[i], g.TX[i], a), y = lerp(g.SY[i], g.TY[i], a), z = lerp(g.SZ[i], g.TZ[i], a);
-                    project(x, y, z, shiftX);
-                    const dep = out[2], act = g.ACT[i], kind = g.KIND[i];
-                    const blocked = kind >= 1 && kind <= 4 ? iso[kind - 1] : 0;
-                    let r = 10, gg = 10, b = 10, al = (.07 + .5 * dep) * (.35 + .65 * a), size = .7 + 1.5 * dep;
-
-                    if (act <= paint * 1.02 && paint > 0) {            // ponto já mapeado
-                        const c = cmap(act), m = (1 - fade) * (1 - blocked * .85) * .95;
-                        r = lerp(10, c[0], m); gg = lerp(10, c[1], m); b = lerp(10, c[2], m);
-                        al = Math.max(al, .25 + .55 * dep * (1 - fade * .5));
-                    }
-                    if (blocked > 0) { al *= 1 - blocked * .45; }       // veia isolada: apagada
-                    let hi = 0;
-                    if (paint > 0 && paint < 1) hi = Math.max(hi, 1 - Math.abs(act - paint) / .035);
-                    if (blocked < .5) hi = Math.max(hi, (1 - Math.abs(act - beatW) / .05) * beatGain);
-                    if (hi > 0) {
-                        r = lerp(r, 225, hi); gg = lerp(gg, 29, hi); b = lerp(b, 72, hi);
-                        al = Math.min(1, al + hi * .6); size += hi * 1.4;
-                        if (hi > .6 && dep > .35) glow.push(out[0], out[1], hi);
-                    }
-                    ctx.fillStyle = `rgba(${r | 0},${gg | 0},${b | 0},${al.toFixed(3)})`;
-                    ctx.fillRect(out[0] - size / 2, out[1] - size / 2, size, size);
-                }
-                ctx.fillStyle = 'rgba(225,29,72,.07)';
-                for (let k = 0; k < glow.length; k += 3) { ctx.beginPath(); ctx.arc(glow[k], glow[k + 1], 7 * glow[k + 2], 0, PI * 2); ctx.fill(); }
-
-                // Linhas de ablação (capítulo 03 em diante)
-                const total = g.ring.length, shown = qAbl * total;
-                if (shown > 0) {
-                    for (let v = 0; v < 4; v++) {
-                        ctx.beginPath();
-                        let first = true;
-                        for (let k = 0; k < g.ringPer; k++) {
-                            const idx = v * g.ringPer + k; if (idx > shown) break;
-                            const q = g.ring[idx]; project(q[0], q[1], q[2], shiftX);
-                            first ? ctx.moveTo(out[0], out[1]) : ctx.lineTo(out[0], out[1]); first = false;
-                        }
-                        if (iso[v] >= 1) ctx.closePath();
-                        ctx.strokeStyle = `rgba(159,18,57,${(.35 * (1 - fade * .5)).toFixed(3)})`; ctx.lineWidth = 1; ctx.stroke();
-                    }
-                    for (let idx = 0; idx < Math.min(total, Math.ceil(shown)); idx++) {
-                        const s = clamp(shown - idx), q = g.ring[idx];
-                        project(q[0], q[1], q[2], shiftX);
-                        const dep = out[2], col = fade > .5 ? '10,10,10' : '159,18,57';
-                        ctx.strokeStyle = `rgba(${col},${(.35 + .6 * dep).toFixed(3)})`; ctx.lineWidth = 1.2;
-                        ctx.beginPath(); ctx.arc(out[0], out[1], 2.4 + 1.6 * (1 - easeOut(s)), 0, PI * 2); ctx.stroke();
-                        if (s < 1) { ctx.strokeStyle = `rgba(225,29,72,${((1 - s) * .5).toFixed(3)})`; ctx.beginPath(); ctx.arc(out[0], out[1], 3 + 12 * s, 0, PI * 2); ctx.stroke(); }
-                    }
-                }
-            }
-
-            // Âncoras das etiquetas anatômicas (seguem a rotação)
-            if (!mediaActive) anchors.tags = [...GEO.veins, GEO.laa].map(v => { project(v.end[0], v.end[1], v.end[2], shiftX); return [out[0], out[1], out[2]]; });
-        }
-
         /* =================================================================
-           6c. CAMADAS DOM SINCRONIZADAS (ECG e etiquetas)
+           6c. CAMADAS DOM SINCRONIZADAS (ECG do trilho)
            ================================================================= */
-        const ui = { ecg: $('#rail-ecg-draw'), tags: $('#hero-tags'), giant: $('#giant-word'), ecgLen: 0 };
-        ui.tagEls = [...GEO.veins, GEO.laa].map(v => { const s = document.createElement('span'); s.className = 'hero-tag'; s.textContent = v.id; ui.tags.append(s); return s; });
+        const ui = { ecg: $('#rail-ecg-draw'), giant: $('#giant-word'), ecgLen: 0 };
 
         function syncUI() {
-            const p = story.p;
-            if (ui.ecgLen) ui.ecg.style.strokeDashoffset = ui.ecgLen * (1 - p);
-
-            // Etiquetas anatômicas: visíveis em Anatomia e Isolamento
-            const vis = mediaActive ? 0 : Math.max(bump(p, -.1, .24), bump(p, .49, .76)) * story.intro;
-            ui.tagEls.forEach((el, i) => {
-                const a = anchors.tags[i]; if (!a) return;
-                const clear = view.bp === 'desktop' ? clamp((a[0] - view.w * .44) / 80) : 1;   // some atrás do texto
-                el.style.opacity = (vis * clear * (.25 + .75 * a[2])).toFixed(3);
-                el.style.transform = `translate3d(${(a[0] + 10).toFixed(1)}px, ${(a[1] - 5).toFixed(1)}px, 0)`;
-            });
+            if (ui.ecgLen) ui.ecg.style.strokeDashoffset = ui.ecgLen * (1 - story.p);
         }
 
         // Letreiro gigante: luz segue o cursor; sem mouse, anda sozinha (piloto automático do DS)
@@ -1325,7 +1185,7 @@
             if (!idle || now - lastDraw > 30) {
                 lastDraw = now;
                 pointer.x += (pointer.tx - pointer.x) * .06; pointer.y += (pointer.ty - pointer.y) * .06;
-                draw(now); syncUI(); syncGiant(now); scrubVideo();
+                syncUI(); syncGiant(now); scrubVideo();
             }
             if (running) raf = requestAnimationFrame(frame);
         }
